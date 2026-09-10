@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+phase_regs
+
+# runtime shared-memory phase registers (live decode hookup, volatile)
+run/*.phase_regs
