@@ -14,7 +14,7 @@ import sys
 import time
 
 LOG = "/tmp/photonic_compute_live.jsonl"
-REGS = "/home/sudosudo/photonic-compute/run/photonic_live.phase_regs"
+REGS = __import__("os").path.join(__import__("os").path.expanduser("~"), "photonic-compute", "run", "photonic_live.phase_regs")
 
 def spark(vals, width=52, lo=None, hi=None):
     if not vals:
@@ -44,7 +44,7 @@ def dash():
     rows = load()
     armed = regs = "?"
     try:
-        sys.path.insert(0, "/home/sudosudo/photonic-compute")
+        sys.path.insert(0, __import__("os").path.join(__import__("os").path.expanduser("~"), "photonic-compute"))
         from pcomp import live as pl
         s = pl.live_status()
         armed = s.get("armed")

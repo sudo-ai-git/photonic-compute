@@ -35,7 +35,9 @@ from .phase_registers import PhaseRegisters
 __all__ = ["LiveCoprocessor", "get_live", "live_step", "live_status",
            "reset_live", "close_live"]
 
-_DEFAULT_PATH = "/home/sudosudo/photonic-compute/run/photonic_live.phase_regs"
+import os as _os
+_DEFAULT_PATH = _os.environ.get("PHOTONIC_REGS") or _os.path.join(
+    _os.path.expanduser("~"), "photonic-compute", "run", "photonic_live.phase_regs")
 _DEFAULT_LOG = "/tmp/photonic_compute_live.jsonl"
 
 
