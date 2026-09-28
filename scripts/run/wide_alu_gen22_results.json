@@ -1,0 +1,22 @@
+{
+  "h1_mulmod_batch": {
+    "tested": 300,
+    "bad": 0,
+    "gate_savings_pct": 21.875
+  },
+  "h2_invmod_newton": {
+    "tested": 512,
+    "bad": 0
+  },
+  "h3_pbft_view_change": {
+    "tests": 4,
+    "pass": 4,
+    "details": {
+      "cross_view_slash": 1,
+      "no_slash_legit": 2,
+      "decided_excluded": 1
+    }
+  },
+  "pytest_ok": true,
+  "photonic_ok": true
+}

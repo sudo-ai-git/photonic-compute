@@ -1,0 +1,172 @@
+{
+  "mul": {
+    "64": {
+      "winner": "karat_t32",
+      "costs": {
+        "karat_t16": 14976,
+        "karat_t24": 14976,
+        "karat_t32": 14592,
+        "karat_t48": 14592,
+        "karat_t64": 16384
+      }
+    },
+    "128": {
+      "winner": "karat_t32",
+      "costs": {
+        "karat_t16": 49536,
+        "karat_t24": 49536,
+        "karat_t32": 48384,
+        "karat_t48": 48384,
+        "karat_t64": 53760
+      }
+    },
+    "256": {
+      "winner": "karat_t32",
+      "costs": {
+        "karat_t16": 157824,
+        "karat_t24": 157824,
+        "karat_t32": 154368,
+        "karat_t48": 154368,
+        "karat_t64": 170496
+      }
+    },
+    "512": {
+      "winner": "karat_t32",
+      "costs": {
+        "karat_t16": 491904,
+        "karat_t24": 491904,
+        "karat_t32": 481536,
+        "karat_t48": 481536,
+        "karat_t64": 529920,
+        "toom3_c150": 576300,
+        "toom3_c200": 714400,
+        "toom3_c260": 880120
+      }
+    },
+    "1024": {
+      "winner": "karat_t32",
+      "costs": {
+        "karat_t16": 1512576,
+        "karat_t24": 1512576,
+        "karat_t32": 1481472,
+        "karat_t48": 1481472,
+        "karat_t64": 1626624,
+        "toom3_c150": 1886850,
+        "toom3_c200": 2395800,
+        "toom3_c260": 3006540
+      }
+    }
+  },
+  "sqr": {
+    "32": {
+      "winner": "dedicated",
+      "generic": 4096,
+      "dedicated": 3072,
+      "save": 0.25
+    },
+    "64": {
+      "winner": "dedicated",
+      "generic": 14592,
+      "dedicated": 11520,
+      "save": 0.21052631578947367
+    },
+    "128": {
+      "winner": "dedicated",
+      "generic": 48384,
+      "dedicated": 39168,
+      "save": 0.19047619047619047
+    },
+    "256": {
+      "winner": "dedicated",
+      "generic": 154368,
+      "dedicated": 126720,
+      "save": 0.17910447761194026
+    },
+    "512": {
+      "winner": "dedicated",
+      "generic": 481536,
+      "dedicated": 398592,
+      "save": 0.1722488038277512
+    },
+    "1024": {
+      "winner": "dedicated",
+      "generic": 1481472,
+      "dedicated": 1232640,
+      "save": 0.16796267496111972
+    }
+  },
+  "powmod": {
+    "full512": {
+      "winner": "sliding_w5",
+      "costs": {
+        "sliding_w5": 1314938880,
+        "comb": 1646346240.0
+      },
+      "uses": 1
+    },
+    "full1024": {
+      "winner": "sliding_w5",
+      "costs": {
+        "sliding_w5": 10365566976,
+        "comb": 13153665024.0
+      },
+      "uses": 1
+    },
+    "v9": {
+      "winner": "comb",
+      "costs": {
+        "sliding_w5": 250560,
+        "comb": 65531.07692307692
+      },
+      "uses": 13
+    },
+    "crypto256": {
+      "winner": "sliding_w5",
+      "costs": {
+        "sliding_w5": 168910848,
+        "comb": 206327808.0
+      },
+      "uses": 1
+    },
+    "fixedbase256": {
+      "winner": "comb",
+      "costs": {
+        "sliding_w5": 168910848,
+        "comb": 70857031.68
+      },
+      "uses": 100
+    }
+  },
+  "redc": {
+    "1": {
+      "cios": 8352,
+      "fips": 8288,
+      "winner": "fips"
+    },
+    "2": {
+      "cios": 33408,
+      "fips": 33152,
+      "winner": "fips"
+    },
+    "4": {
+      "cios": 133632,
+      "fips": 132608,
+      "winner": "fips"
+    },
+    "8": {
+      "cios": 534528,
+      "fips": 530432,
+      "winner": "fips"
+    },
+    "16": {
+      "cios": 2138112,
+      "fips": 2121728,
+      "winner": "fips"
+    },
+    "32": {
+      "cios": 8552448,
+      "fips": 8486912,
+      "winner": "fips"
+    }
+  }
+}

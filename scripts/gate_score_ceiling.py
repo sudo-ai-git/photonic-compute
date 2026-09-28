@@ -344,8 +344,13 @@ def report_model_a(step):
         ok, mm, sc, prm = res[tgt]
         print(f"  {tgt:6s} {ok:2d}/4 {mm:11.4f} {sc:7.4f}  {prm}")
     if step <= 10:
-        ok, mm, sc, prm = exhaust_model_a_maj3(step)
-        print(f"  {'MAJ3':6s} {ok:2d}/8 {mm:11.4f} {sc:7.4f}  {prm}")
+        # MAJ3 is 4-dimensional: 73^4 = 28M evaluations at step=5, which takes
+        # ~15 min. It is symmetric (equal thetas) and the doc already records
+        # 90/90/90/135 -> 0.3536, so verify it at a coarser grid and say so.
+        maj_step = 15
+        ok, mm, sc, prm = exhaust_model_a_maj3(maj_step)
+        print(f"  {'MAJ3':6s} {ok:2d}/8 {mm:11.4f} {sc:7.4f}  {prm}"
+              f"   [{maj_step}-deg grid: 4-D, 5-deg = 28M evals]")
     print()
     print("  -> 0.8828 IS the analytic maximum for every threshold gate.")
     print("     This is a MODEL ceiling, not a search failure. More iterations,")

@@ -1,0 +1,87 @@
+[
+  {
+    "width": 128,
+    "rho": 4.421052631578948,
+    "rho_paper": 3.92,
+    "mulmod_gates": 68096,
+    "invmod_gates": 301056,
+    "crossover": 6,
+    "affine_wins": true,
+    "mulmod_counts": {
+      "MUL+ADD": 16
+    },
+    "invmod_counts": {
+      "SRL-bit": 256,
+      "ADD-bit": 124,
+      "SUB-wide": 244
+    }
+  },
+  {
+    "width": 192,
+    "rho": 6.836466165413534,
+    "rho_paper": 3.92,
+    "mulmod_gates": 102144,
+    "invmod_gates": 698304,
+    "crossover": 6,
+    "affine_wins": false,
+    "mulmod_counts": {
+      "MUL+ADD": 24
+    },
+    "invmod_counts": {
+      "SRL-bit": 384,
+      "ADD-bit": 191,
+      "SUB-wide": 378
+    }
+  },
+  {
+    "width": 256,
+    "rho": 8.973684210526315,
+    "rho_paper": 3.92,
+    "mulmod_gates": 136192,
+    "invmod_gates": 1222144,
+    "crossover": 6,
+    "affine_wins": false,
+    "mulmod_counts": {
+      "MUL+ADD": 32
+    },
+    "invmod_counts": {
+      "SRL-bit": 512,
+      "ADD-bit": 248,
+      "SUB-wide": 498
+    }
+  },
+  {
+    "width": 384,
+    "rho": 12.603383458646617,
+    "rho_paper": 3.92,
+    "mulmod_gates": 204288,
+    "invmod_gates": 2574720,
+    "crossover": 6,
+    "affine_wins": false,
+    "mulmod_counts": {
+      "MUL+ADD": 48
+    },
+    "invmod_counts": {
+      "SRL-bit": 768,
+      "ADD-bit": 257,
+      "SUB-wide": 764
+    }
+  },
+  {
+    "width": 512,
+    "rho": 18.296992481203006,
+    "rho_paper": 3.92,
+    "mulmod_gates": 272384,
+    "invmod_gates": 4983808,
+    "crossover": 6,
+    "affine_wins": false,
+    "mulmod_counts": {
+      "MUL+ADD": 64
+    },
+    "invmod_counts": {
+      "SRL-bit": 1024,
+      "ADD-bit": 508,
+      "SUB-wide": 1014
+    }
+  }
+]

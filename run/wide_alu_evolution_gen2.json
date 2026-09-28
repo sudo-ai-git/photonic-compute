@@ -1,0 +1,166 @@
+{
+  "generation": 2,
+  "date": "2026-09-24",
+  "bit_exact": true,
+  "profiles": {
+    "full512": {
+      "mul": {
+        "winner": "chunkskip",
+        "costs": {
+          "bitwise": 2097152,
+          "chunkskip": 1048576,
+          "nibble": 3310080
+        }
+      },
+      "div": {
+        "winner": "nonrestoring",
+        "costs": {
+          "zeroskip": 4456448,
+          "nonrestoring": 1576960
+        }
+      },
+      "mulmod": {
+        "winner": "montgomery",
+        "costs": {
+          "peasant": 2283798528,
+          "montgomery": 6414336
+        }
+      },
+      "powmod": {
+        "winner": "sqmul_mont",
+        "costs": {
+          "sqmul_peasant": 1753957269504,
+          "sqmul_mont": 1646346240
+        }
+      }
+    },
+    "v9": {
+      "mul": {
+        "winner": "constfold",
+        "costs": {
+          "bitwise": 24576,
+          "chunkskip": 12288,
+          "nibble": 84480,
+          "constfold": 5120
+        }
+      },
+      "div": {
+        "winner": "nonrestoring",
+        "costs": {
+          "zeroskip": 95744,
+          "nonrestoring": 37888,
+          "barrett": 51200
+        }
+      },
+      "mulmod": {
+        "winner": "peasant",
+        "costs": {
+          "peasant": 599040,
+          "montgomery": 6414336
+        }
+      },
+      "powmod": {
+        "winner": "sqmul_peasant",
+        "costs": {
+          "sqmul_peasant": 18670080,
+          "sqmul_mont": 40624128
+        }
+      }
+    },
+    "crypto256": {
+      "mul": {
+        "winner": "constfold",
+        "costs": {
+          "bitwise": 524288,
+          "chunkskip": 262144,
+          "nibble": 835840,
+          "constfold": 162560
+        }
+      },
+      "div": {
+        "winner": "barrett",
+        "costs": {
+          "zeroskip": 1114112,
+          "nonrestoring": 395264,
+          "barrett": 167680
+        }
+      },
+      "mulmod": {
+        "winner": "montgomery",
+        "costs": {
+          "peasant": 285736960,
+          "montgomery": 1603584
+        }
+      },
+      "powmod": {
+        "winner": "sqmul_mont",
+        "costs": {
+          "sqmul_peasant": 109722992640,
+          "sqmul_mont": 206327808
+        }
+      }
+    }
+  },
+  "crossover": [
+    [
+      8,
+      36864,
+      25056,
+      "mont"
+    ],
+    [
+      16,
+      143360,
+      25056,
+      "mont"
+    ],
+    [
+      32,
+      565248,
+      25056,
+      "mont"
+    ],
+    [
+      64,
+      4489216,
+      100224,
+      "mont"
+    ],
+    [
+      96,
+      15114240,
+      225504,
+      "mont"
+    ],
+    [
+      128,
+      35782656,
+      400896,
+      "mont"
+    ],
+    [
+      192,
+      120619008,
+      902016,
+      "mont"
+    ],
+    [
+      256,
+      285736960,
+      1603584,
+      "mont"
+    ],
+    [
+      384,
+      963772416,
+      3608064,
+      "mont"
+    ],
+    [
+      512,
+      2283798528,
+      6414336,
+      "mont"
+    ]
+  ]
+}

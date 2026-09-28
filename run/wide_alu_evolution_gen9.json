@@ -1,0 +1,34 @@
+{
+  "ec_coords": {
+    "128": {
+      "rho": 3.92,
+      "affine_per_bit": 10.39,
+      "jacobian_per_bit": 13.5,
+      "winner": "affine"
+    },
+    "256": {
+      "rho": 3.92,
+      "affine_per_bit": 10.39,
+      "jacobian_per_bit": 13.5,
+      "winner": "affine"
+    },
+    "512": {
+      "rho": 3.92,
+      "affine_per_bit": 10.39,
+      "jacobian_per_bit": 13.5,
+      "winner": "affine"
+    },
+    "1024": {
+      "rho": 3.92,
+      "affine_per_bit": 10.39,
+      "jacobian_per_bit": 13.5,
+      "winner": "affine"
+    }
+  },
+  "ec_crossover_rho": 6.0,
+  "sqrtmod_composite": {
+    "1": 4810752,
+    "2": 12253184,
+    "3": 20230144
+  }
+}

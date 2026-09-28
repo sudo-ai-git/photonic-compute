@@ -278,15 +278,22 @@ def results():
 
 
 def summary():
-    """Return {'total','pass','fail','all_pass','failures':[...]}."""
+    """Return {'total','pass','fail','all_pass','failures':[...]} plus a named
+    residual table (additive — SC-style named invariants, 0.0 == satisfied)."""
     rs = results()
     npass = sum(1 for r in rs if r.get("pass"))
     fails = [r for r in rs if not r.get("pass")]
-    return {"total": len(rs), "pass": npass, "fail": len(fails),
+    out = {"total": len(rs), "pass": npass, "fail": len(fails),
             "all_pass": len(fails) == 0,
             "gates": [r["name"] for r in rs],
             "failures": [{"name": r["name"], "detail": {k: v for k, v in r.items()
                                                         if k != "name"}} for r in fails]}
+    try:
+        from . import residuals as _res
+        out["residuals"] = _res.assert_zero_residuals()
+    except Exception:                      # noqa: BLE001 — additive, never fatal
+        out["residuals"] = None
+    return out
 
 
 def run():

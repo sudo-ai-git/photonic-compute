@@ -1,0 +1,122 @@
+{
+  "validation": {
+    "rho=3.92": {
+      "affine": 10.38,
+      "jacobian": 13.5,
+      "pairwise_winner": "affine_da",
+      "expected": "affine_da",
+      "pass": true
+    },
+    "rho=13.47": {
+      "affine": 24.71,
+      "jacobian": 13.5,
+      "pairwise_winner": "jacobian_da",
+      "expected": "jacobian_da",
+      "pass": true
+    },
+    "crossover": {
+      "rho": 6.0,
+      "expected": 6.0,
+      "pass": true
+    },
+    "gen9_affine_value": {
+      "value": 10.38,
+      "expected": 10.38,
+      "pass": true
+    }
+  },
+  "regimes": {
+    "photonic": {
+      "cost_vector": {
+        "inv": 3.92,
+        "dbl": 8.0,
+        "add": 11.0,
+        "add_mixed": 8.5,
+        "note": "gate-model REDC-unit costs (paper ratios)"
+      },
+      "ranking": [
+        {
+          "recipe": "comb_hot",
+          "cost_per_bit": 4.25,
+          "vs_baseline": 1.0
+        },
+        {
+          "recipe": "glv_wnaf4_mixed",
+          "cost_per_bit": 5.7,
+          "vs_baseline": 0.75
+        },
+        {
+          "recipe": "glv_wnaf4",
+          "cost_per_bit": 6.2,
+          "vs_baseline": 0.69
+        },
+        {
+          "recipe": "glv_interleave",
+          "cost_per_bit": 9.5,
+          "vs_baseline": 0.45
+        },
+        {
+          "recipe": "affine_da",
+          "cost_per_bit": 10.38,
+          "vs_baseline": 0.41
+        },
+        {
+          "recipe": "jacobian_mixed",
+          "cost_per_bit": 12.25,
+          "vs_baseline": 0.35
+        },
+        {
+          "recipe": "jacobian_da",
+          "cost_per_bit": 13.5,
+          "vs_baseline": 0.31
+        }
+      ]
+    },
+    "python": {
+      "cost_vector": {
+        "inv": 13.47,
+        "dbl": 1.0,
+        "add": 1.05,
+        "add_mixed": 0.9,
+        "note": "measured wall-clock ratios (gen-10/11 grounding)"
+      },
+      "ranking": [
+        {
+          "recipe": "comb_hot",
+          "cost_per_bit": 0.45,
+          "vs_baseline": 3.22
+        },
+        {
+          "recipe": "glv_wnaf4_mixed",
+          "cost_per_bit": 0.68,
+          "vs_baseline": 2.13
+        },
+        {
+          "recipe": "glv_wnaf4",
+          "cost_per_bit": 0.71,
+          "vs_baseline": 2.04
+        },
+        {
+          "recipe": "glv_interleave",
+          "cost_per_bit": 1.02,
+          "vs_baseline": 1.41
+        },
+        {
+          "recipe": "jacobian_mixed",
+          "cost_per_bit": 1.45,
+          "vs_baseline": 1.0
+        },
+        {
+          "recipe": "jacobian_da",
+          "cost_per_bit": 1.52,
+          "vs_baseline": 0.95
+        },
+        {
+          "recipe": "affine_da",
+          "cost_per_bit": 24.71,
+          "vs_baseline": 0.06
+        }
+      ]
+    }
+  }
+}

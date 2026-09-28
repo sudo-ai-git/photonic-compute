@@ -1,0 +1,181 @@
+{
+  "original_sim_still_valid": true,
+  "gates": [
+    {
+      "gate": "i   photonic 512b barrett_cold < nonrestoring",
+      "pass": false,
+      "detail": "cold 370.7K vs div 263.2K  [FINDING: unit-system-dependent \u2014 see report]"
+    },
+    {
+      "gate": "ii  photonic 32b barrett_cold > nonrestoring",
+      "pass": true,
+      "detail": "cold 1.8K vs div 1.1K"
+    },
+    {
+      "gate": "iii photonic 32b barrett_hot < nonrestoring",
+      "pass": true,
+      "detail": "hot 704 vs div 1.1K"
+    },
+    {
+      "gate": "iv  python 512b barrett_hot < nonrestoring",
+      "pass": true,
+      "detail": "hot 107.5K vs div 263.2K"
+    },
+    {
+      "gate": "v   photonic 256b montgomery_hot < peasant",
+      "pass": true,
+      "detail": "monty 82.4K vs peasant 229.4K"
+    },
+    {
+      "gate": "vi  python 256b montgomery_hot < peasant",
+      "pass": true,
+      "detail": "monty 82.4K vs peasant 229.4K"
+    },
+    {
+      "gate": "vii photonic 256b karatsuba < schoolbook",
+      "pass": true,
+      "detail": "karat 6.9K vs school 16.4K"
+    },
+    {
+      "gate": "viii python 1024b schoolbook < karatsuba",
+      "pass": true,
+      "detail": "school 262.1K vs karat 608.2K"
+    }
+  ],
+  "tables": {
+    "photonic": {
+      "mod@512b (a=512,b=256)": [
+        {
+          "recipe": "barrett_hot",
+          "cost": 107520
+        },
+        {
+          "recipe": "nonrestoring",
+          "cost": 263168
+        },
+        {
+          "recipe": "barrett_cold",
+          "cost": 370688
+        }
+      ],
+      "mod@32b (a=32,b=16)": [
+        {
+          "recipe": "barrett_hot",
+          "cost": 704
+        },
+        {
+          "recipe": "nonrestoring",
+          "cost": 1088
+        },
+        {
+          "recipe": "barrett_cold",
+          "cost": 1792
+        }
+      ],
+      "mulmod@256b": [
+        {
+          "recipe": "montgomery_hot",
+          "cost": 82432
+        },
+        {
+          "recipe": "peasant",
+          "cost": 229376
+        },
+        {
+          "recipe": "montgomery_cold",
+          "cost": 6373888
+        }
+      ],
+      "mul@256b": [
+        {
+          "recipe": "karatsuba_t32",
+          "cost": 6912
+        },
+        {
+          "recipe": "schoolbook",
+          "cost": 16384
+        }
+      ],
+      "mul@1024b": [
+        {
+          "recipe": "karatsuba_t32",
+          "cost": 62208
+        },
+        {
+          "recipe": "schoolbook",
+          "cost": 262144
+        }
+      ]
+    },
+    "python": {
+      "mod@512b (a=512,b=256)": [
+        {
+          "recipe": "barrett_hot",
+          "cost": 107520
+        },
+        {
+          "recipe": "nonrestoring",
+          "cost": 263168
+        },
+        {
+          "recipe": "barrett_cold",
+          "cost": 370688
+        }
+      ],
+      "mod@32b (a=32,b=16)": [
+        {
+          "recipe": "barrett_hot",
+          "cost": 704
+        },
+        {
+          "recipe": "nonrestoring",
+          "cost": 1088
+        },
+        {
+          "recipe": "barrett_cold",
+          "cost": 1792
+        }
+      ],
+      "mulmod@256b": [
+        {
+          "recipe": "montgomery_hot",
+          "cost": 82432
+        },
+        {
+          "recipe": "montgomery_cold",
+          "cost": 83968
+        },
+        {
+          "recipe": "peasant",
+          "cost": 229376
+        }
+      ],
+      "mul@256b": [
+        {
+          "recipe": "schoolbook",
+          "cost": 16384
+        },
+        {
+          "recipe": "karatsuba_t32",
+          "cost": 66912
+        }
+      ],
+      "mul@1024b": [
+        {
+          "recipe": "schoolbook",
+          "cost": 262144
+        },
+        {
+          "recipe": "karatsuba_t32",
+          "cost": 608208
+        }
+      ]
+    }
+  },
+  "consistency": [
+    "mod cold lb=64: model says cold barrett @32b loses (gate ii) -> wired lb=64 consistent",
+    "mulmod montgomery hot wins all widths (gate v) -> wired consistent",
+    "mul karatsuba @256b wins in photonic (gate vii) -> wired consistent; python-regime loss (gate viii) is overhead, documented regime note",
+    "GATE i FINDING (unit-system sensitivity): under UNIFORM bit-op costing, cold Barrett @512b does NOT beat nonrestoring (370K vs 263K). The gen-4 wiring decision was made under the paper gate model's op-weighted constants \u2014 division inner loop = 12 gates/bit (ADD32=160 + SUB32=224 per 32-bit slice; 512 iter x 8 slices x 384 = 1.57M, exactly gen-4's number) vs uniform 2/bit. Barrett is mul-heavy, so op-weighted units favor it. HOT Barrett wins in BOTH unit systems AND on wall-clock (0.37us vs 129us measured, gen-11); the cold lb=64 bound is conservative in both. Conclusion: the hot-path wiring is unit-robust; the cold-path decision is unit-dependent and stays as wired (paper model is the photonic wiring authority per project policy)."
+  ]
+}

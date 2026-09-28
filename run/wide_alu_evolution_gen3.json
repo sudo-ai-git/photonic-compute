@@ -1,0 +1,130 @@
+{
+  "generation": 3,
+  "date": "2026-09-24",
+  "bit_exact": true,
+  "results": {
+    "mul": {
+      "32": {
+        "winner": "schoolbook",
+        "costs": {
+          "schoolbook": 4096,
+          "karatsuba_t32": 4096,
+          "karatsuba_t64": 4096,
+          "karatsuba_t128": 4096
+        }
+      },
+      "64": {
+        "winner": "karatsuba_t32",
+        "costs": {
+          "schoolbook": 16384,
+          "karatsuba_t32": 14592,
+          "karatsuba_t64": 16384,
+          "karatsuba_t128": 16384
+        }
+      },
+      "128": {
+        "winner": "karatsuba_t32",
+        "costs": {
+          "schoolbook": 65536,
+          "karatsuba_t32": 48384,
+          "karatsuba_t64": 53760,
+          "karatsuba_t128": 65536
+        }
+      },
+      "256": {
+        "winner": "karatsuba_t32",
+        "costs": {
+          "schoolbook": 262144,
+          "karatsuba_t32": 154368,
+          "karatsuba_t64": 170496,
+          "karatsuba_t128": 205824
+        }
+      },
+      "512": {
+        "winner": "karatsuba_t32",
+        "costs": {
+          "schoolbook": 1048576,
+          "karatsuba_t32": 481536,
+          "karatsuba_t64": 529920,
+          "karatsuba_t128": 635904
+        }
+      }
+    },
+    "powmod": {
+      "full512": {
+        "winner": "sliding_w5",
+        "costs": {
+          "sqmul": 1646346240,
+          "kary_k3": 1473159168,
+          "kary_k4": 1387634688,
+          "kary_k5": 1357701120,
+          "sliding_w4": 1334181888,
+          "sliding_w5": 1314938880
+        },
+        "redcs_sqmul": 770,
+        "redcs_winner": 615
+      },
+      "v9": {
+        "winner": "sqmul",
+        "costs": {
+          "sqmul": 158688,
+          "kary_k3": 175392,
+          "kary_k4": 200448,
+          "kary_k5": 292320,
+          "sliding_w4": 192096,
+          "sliding_w5": 250560
+        },
+        "redcs_sqmul": 19,
+        "redcs_winner": 19
+      },
+      "crypto256": {
+        "winner": "sliding_w5",
+        "costs": {
+          "sqmul": 206327808,
+          "kary_k3": 186550272,
+          "kary_k4": 175859712,
+          "kary_k5": 175859712,
+          "sliding_w4": 169445376,
+          "sliding_w5": 168910848
+        },
+        "redcs_sqmul": 386,
+        "redcs_winner": 316
+      }
+    },
+    "mod": {
+      "full512": {
+        "winner": "barrett_full",
+        "costs": {
+          "nonrestoring_full": 1576960,
+          "nonrestoring_right": 1576960,
+          "barrett_full": 663040,
+          "barrett_right": 663040
+        },
+        "n_full": 16,
+        "n_right": 16
+      },
+      "v9": {
+        "winner": "nonrestoring_right",
+        "costs": {
+          "nonrestoring_full": 37888,
+          "nonrestoring_right": 2368,
+          "barrett_full": 51200,
+          "barrett_right": 3200
+        },
+        "n_full": 16,
+        "n_right": 1
+      },
+      "crypto256": {
+        "winner": "barrett_full",
+        "costs": {
+          "nonrestoring_full": 395264,
+          "nonrestoring_right": 395264,
+          "barrett_full": 167680,
+          "barrett_right": 167680
+        },
+        "n_full": 8,
+        "n_right": 8
+      }
+    }
+  }
+}

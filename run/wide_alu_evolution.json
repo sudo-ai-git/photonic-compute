@@ -1,0 +1,117 @@
+{
+  "32": {
+    "best": {
+      "carry": [
+        "ripple",
+        null
+      ],
+      "mul": "chunkskip",
+      "div": "bitwise"
+    },
+    "score": 0.0947,
+    "detail": {
+      "gates": 21856,
+      "gates_ref": 25952,
+      "depth": 4096,
+      "S": 14,
+      "amps": 292,
+      "g_add": 160,
+      "g_sub": 192,
+      "g_mul": 4096,
+      "g_div": 17408
+    },
+    "n_slices": 1
+  },
+  "64": {
+    "best": {
+      "carry": [
+        "ripple",
+        null
+      ],
+      "mul": "chunkskip",
+      "div": "bitwise"
+    },
+    "score": 0.0953,
+    "detail": {
+      "gates": 86720,
+      "gates_ref": 103104,
+      "depth": 8192,
+      "S": 14,
+      "amps": 585,
+      "g_add": 320,
+      "g_sub": 384,
+      "g_mul": 16384,
+      "g_div": 69632
+    },
+    "n_slices": 2
+  },
+  "128": {
+    "best": {
+      "carry": [
+        "ripple",
+        null
+      ],
+      "mul": "chunkskip",
+      "div": "bitwise"
+    },
+    "score": 0.0957,
+    "detail": {
+      "gates": 345472,
+      "gates_ref": 411008,
+      "depth": 16384,
+      "S": 14,
+      "amps": 1170,
+      "g_add": 640,
+      "g_sub": 768,
+      "g_mul": 65536,
+      "g_div": 278528
+    },
+    "n_slices": 4
+  },
+  "256": {
+    "best": {
+      "carry": [
+        "ripple",
+        null
+      ],
+      "mul": "chunkskip",
+      "div": "bitwise"
+    },
+    "score": 0.0958,
+    "detail": {
+      "gates": 1379072,
+      "gates_ref": 1641216,
+      "depth": 32768,
+      "S": 14,
+      "amps": 2340,
+      "g_add": 1280,
+      "g_sub": 1536,
+      "g_mul": 262144,
+      "g_div": 1114112
+    },
+    "n_slices": 8
+  },
+  "512": {
+    "best": {
+      "carry": [
+        "ripple",
+        null
+      ],
+      "mul": "chunkskip",
+      "div": "bitwise"
+    },
+    "score": 0.0959,
+    "detail": {
+      "gates": 5510656,
+      "gates_ref": 6559232,
+      "depth": 65536,
+      "S": 14,
+      "amps": 4681,
+      "g_add": 2560,
+      "g_sub": 3072,
+      "g_mul": 1048576,
+      "g_div": 4456448
+    },
+    "n_slices": 16
+  }
+}

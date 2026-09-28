@@ -1,0 +1,118 @@
+{
+  "mul": {
+    "64": {
+      "winner": "karatsuba",
+      "costs": {
+        "karatsuba": 14592,
+        "toom3_c150": 18420,
+        "toom3_c200": 21620,
+        "toom3_c260": 25460
+      }
+    },
+    "128": {
+      "winner": "karatsuba",
+      "costs": {
+        "karatsuba": 48384,
+        "toom3_c150": 70300,
+        "toom3_c200": 87200,
+        "toom3_c260": 107480
+      }
+    },
+    "256": {
+      "winner": "karatsuba",
+      "costs": {
+        "karatsuba": 154368,
+        "toom3_c150": 180550,
+        "toom3_c200": 214600,
+        "toom3_c260": 255460
+      }
+    },
+    "512": {
+      "winner": "karatsuba",
+      "costs": {
+        "karatsuba": 481536,
+        "toom3_c150": 576300,
+        "toom3_c200": 714400,
+        "toom3_c260": 880120
+      }
+    }
+  },
+  "mulmod_even": {
+    "full512": {
+      "winner": "peasant_e",
+      "costs": {
+        "peasant_e": 2097152,
+        "even_mont": 2142720
+      }
+    },
+    "v9": {
+      "winner": "peasant_e",
+      "costs": {
+        "peasant_e": 1536,
+        "even_mont": 10560
+      }
+    },
+    "crypto256": {
+      "winner": "peasant_e",
+      "costs": {
+        "peasant_e": 524288,
+        "even_mont": 537856
+      }
+    }
+  },
+  "powmod": {
+    "full512": {
+      "winner": "sliding_w5",
+      "costs": {
+        "sqmul": 1646346240,
+        "sliding_w5": 1314938880,
+        "star_chain": 1644208128
+      }
+    },
+    "v9": {
+      "winner": "star_chain",
+      "costs": {
+        "sqmul": 150336,
+        "sliding_w5": 250560,
+        "star_chain": 141984
+      }
+    },
+    "crypto256": {
+      "winner": "sliding_w5",
+      "costs": {
+        "sqmul": 206327808,
+        "sliding_w5": 168910848,
+        "star_chain": 205793280
+      }
+    }
+  },
+  "mod": {
+    "full512": {
+      "winner": "barrett_const",
+      "costs": {
+        "nonrestoring_right": 1572864,
+        "barrett_const": 500992
+      },
+      "n_full": 16,
+      "n_right": 16
+    },
+    "v9": {
+      "winner": "nonrestoring_right",
+      "costs": {
+        "nonrestoring_right": 2112,
+        "barrett_const": 5312
+      },
+      "n_full": 16,
+      "n_right": 1
+    },
+    "crypto256": {
+      "winner": "barrett_const",
+      "costs": {
+        "nonrestoring_right": 393216,
+        "barrett_const": 164096
+      },
+      "n_full": 8,
+      "n_right": 8
+    }
+  }
+}

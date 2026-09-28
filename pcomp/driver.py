@@ -43,9 +43,16 @@ def per_token_vectors(n, dim, seed=7):
 
 def token_driver(n_steps=6, weight_shape=(8, 16), bits=8, adc_enob=10,
                  bank_capacity=64, n_regs=8, seed=7, port=0, use_rpc=True,
-                 base_phi0=10.0, phi_step=7.0):
+                 base_phi0=10.0, phi_step=7.0, tokens_per_pass=1):
     """Run `n_steps` token-compute passes through the bridge.  Returns a dict of
-    per-step records plus summary, closing the Bridge on exit."""
+    per-step records plus summary, closing the Bridge on exit.
+
+    Args:
+        tokens_per_pass: number of tokens to batch into a single ring-buffer
+            pass. The 1.31 ns per-pass setup overhead is amortized across
+            all `tokens_per_pass` tokens, reducing per-token latency by
+            a factor of tokens_per_pass.
+    """
     W = _np.random.default_rng(123).normal(size=weight_shape).astype(_np.float32)
     W = W / (_np.abs(W).max() + 1e-9)                 # in [-1,1]
     X = per_token_vectors(n_steps, weight_shape[1], seed)
@@ -58,51 +65,62 @@ def token_driver(n_steps=6, weight_shape=(8, 16), bits=8, adc_enob=10,
     mm = PhaseRegisters(n=n_regs, path=regs_path)
 
     records = []
-    for t in range(int(n_steps)):
-        # ---- P4 read (RPC channel for reg0, mmap channel for reg1) ----------
-        if client is not None:
-            r0 = client.registers()[0]
-        else:
-            r0 = bridge.regs.get(0)
-        r1_mm = mm.get(1)                                # zero-copy read
-
-        # ---- P1 coherent complex GEMM ----------------------------------------
-        theta_deg = float(r0["theta"]); phi0_deg = float(r0["phi"])
-        # weight rows as complex phasors rotated by the register phase
-        Wc = _cm.phase_rotate(
-            (W + 1j * W * 0.1).astype(complex),
-            _np.full(W.shape[0], _m.radians(theta_deg)), axis=0)
-        x_t = X[t].astype(complex)
-        mag, arg = _cm.phase_matvec(Wc, x_t)             # (out,)
-        out_mag = float(_np.abs(mag).mean())
-
-        # ---- P2 fp32 bit-sliced + ADC quant layer ----------------------------
-        yq = _qu.quant_forward(W, X[t:t + 1], weight_bits=bits, in_bits=bits,
-                               adc_enob=adc_enob, adc_fs="auto")
-        yref = X[t:t + 1] @ W.T
-        quant_err = float(_np.abs(yq - yref).mean())
-
-        # ---- P3 ring-bank / sub-ns interconnect schedule ---------------------
+    t = 0
+    while t < n_steps:
+        batch = min(tokens_per_pass, n_steps - t)
+        # ---- P3 ring-bank / sub-ns interconnect schedule (ONE pass per batch)
         ft = _rb.feed_timing(W.shape, bank_capacity)
-        link_ns = ft["total_link_ns"]; passes = ft["passes"]
+        link_ns = ft["total_link_ns"]
+        passes = ft["passes"]
+        # Per-token amortized overhead
+        link_ns_per_token = link_ns / batch
 
-        # ---- P4 write (RPC reg0, mmap reg1), stamped to this step/token ------
-        new_phi = phi0_deg + phi_step * (t + 1)
-        if client is not None:
-            client.set(0, phi=new_phi, step=t, token=t)
-        else:
-            bridge.regs.set(0, phi=new_phi, step=t, token=t)
-        mm.set(1, phi=new_phi + 3.0, step=t, token=t)    # zero-copy write
+        for tt in range(batch):
+            idx = t + tt
+            # ---- P4 read (RPC channel for reg0, mmap channel for reg1) ----------
+            if client is not None:
+                r0 = client.registers()[0]
+            else:
+                r0 = bridge.regs.get(0)
+            r1_mm = mm.get(1)                                # zero-copy read
 
-        records.append({
-            "step": int(t), "token": int(t),
-            "reg0_theta": round(theta_deg, 3), "reg0_phi_after": round(new_phi, 3),
-            "reg1_phi_after_mmap": round(float(mm.get(1)["phi"]), 3),
-            "reg1_phi_via_rpc": round(float(bridge.regs.get(1)["phi"]), 3),
-            "complex_out_mag": round(out_mag, 6),
-            "quant_out_mae_vs_float": round(quant_err, 8),
-            "alu_link_ns": round(link_ns, 6), "refill_passes": int(passes),
-        })
+            # ---- P1 coherent complex GEMM ----------------------------------------
+            theta_deg = float(r0["theta"]); phi0_deg = float(r0["phi"])
+            # weight rows as complex phasors rotated by the register phase
+            Wc = _cm.phase_rotate(
+                (W + 1j * W * 0.1).astype(complex),
+                _np.full(W.shape[0], _m.radians(theta_deg)), axis=0)
+            x_t = X[idx].astype(complex)
+            mag, arg = _cm.phase_matvec(Wc, x_t)             # (out,)
+            out_mag = float(_np.abs(mag).mean())
+
+            # ---- P2 fp32 bit-sliced + ADC quant layer ----------------------------
+            yq = _qu.quant_forward(W, X[idx:idx + 1], weight_bits=bits, in_bits=bits,
+                                   adc_enob=adc_enob, adc_fs="auto")
+            yref = X[idx:idx + 1] @ W.T
+            quant_err = float(_np.abs(yq - yref).mean())
+
+            # ---- P4 write (RPC reg0, mmap reg1), stamped to this step/token ------
+            new_phi = phi0_deg + phi_step * (idx + 1)
+            if client is not None:
+                client.set(0, phi=new_phi, step=idx, token=idx)
+            else:
+                bridge.regs.set(0, phi=new_phi, step=idx, token=idx)
+            mm.set(1, phi=new_phi + 3.0, step=idx, token=idx)    # zero-copy write
+
+            records.append({
+                "step": int(idx // batch), "token": int(idx),
+                "reg0_theta": round(theta_deg, 3), "reg0_phi_after": round(new_phi, 3),
+                "reg1_phi_after_mmap": round(float(mm.get(1)["phi"]), 3),
+                "reg1_phi_via_rpc": round(float(bridge.regs.get(1)["phi"]), 3),
+                "complex_out_mag": round(out_mag, 6),
+                "quant_out_mae_vs_float": round(quant_err, 8),
+                "alu_link_ns": round(link_ns_per_token, 6),  # amortized per token
+                "refill_passes": int(passes),
+                "batch_size": int(batch),
+            })
+
+        t += batch
 
     # final consistency probe: bridge read == mmap read (shared buffer)
     final_rpc = client.registers()[1]["phi"] if client is not None else bridge.regs.get(1)["phi"]

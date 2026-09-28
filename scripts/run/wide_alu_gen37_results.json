@@ -1,0 +1,36 @@
+{
+  "campaign": "round_15",
+  "results": [
+    [
+      "H1_mulmod_128b",
+      "PASS",
+      "bad=0"
+    ],
+    [
+      "H1_mulmod_256b",
+      "PASS",
+      "bad=0"
+    ],
+    [
+      "H2_powmod_256b",
+      "PASS",
+      "bad=0, time=0.938ms"
+    ],
+    [
+      "H2_powmod_512b",
+      "PASS",
+      "bad=0, time=1.931ms"
+    ],
+    [
+      "H3_invmod_128b",
+      "FAIL",
+      "bad=0, speedup=2.24x"
+    ],
+    [
+      "H3_invmod_256b",
+      "FAIL",
+      "bad=0, speedup=2.41x"
+    ]
+  ],
+  "timestamp": 1790327023.4639616
+}

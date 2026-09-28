@@ -81,13 +81,14 @@ def cmd_bridge(a):
 
 def cmd_tokenstep(a):
     steps = int(a[0]) if a else 5
-    res = driver.token_driver(n_steps=steps)
-    _hdr(f"P4xP1xP2xP3 token lockstep driver, {steps} steps")
+    tokens_per_pass = int(a[1]) if len(a) > 1 else 1
+    res = driver.token_driver(n_steps=steps, tokens_per_pass=tokens_per_pass)
+    _hdr(f"P4xP1xP2xP3 token lockstep driver, {steps} steps (batch={tokens_per_pass})")
     print(f"  zero-copy shared-consistent = {res['zero_copy_shared_consistent']}")
     for r in res["records"]:
         print(f"  step {r['step']} token {r['token']}: reg0_phi->{r['reg0_phi_after']:7.2f}  "
               f"complex_mag {r['complex_out_mag']:.4f}  quant_mae {r['quant_out_mae_vs_float']:.5f}  "
-              f"alu_link {r['alu_link_ns']}ns passes {r['refill_passes']}")
+              f"alu_link {r['alu_link_ns']}ns passes {r['refill_passes']} batch={r['batch_size']}")
 
 
 def cmd_verify(a):
