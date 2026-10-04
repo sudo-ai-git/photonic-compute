@@ -101,8 +101,26 @@ class BaselineEvalHarness:
     
     def _generate_final_report(self):
         """Generate final ablation report."""
+        # Derive every number in the summary/conclusion from the measured results.
+        # These were previously hardcoded literals, so they silently went stale the
+        # moment the baselines changed (e.g. summary claimed 2.8x while the report
+        # said 42.3x).
+        cos_b = self.results.get('cosine_recall', {}).get('benchmarks', {}).get('n=100000', {})
+        p4_b = self.results.get('plain_numpy_p4', {}).get('benchmarks', {}).get('n=100000', {})
+        wrong_bits = cos_b.get('wrong_bit_count', 0)
+        signed_mse = cos_b.get('signed_mse', float('nan'))
+        overhead_x = p4_b.get('overhead_x', float('nan'))
+        signed_ok = cos_b.get('signed_match', None)
+
+        cos_line = (
+            f"PARTIAL - unsigned cos2 loses sign ({wrong_bits:,} wrong bits), BUT signed "
+            f"recall (2I-1) matches cosine baseline (signed_match={signed_ok}, "
+            f"signed_mse={signed_mse:.3g}). Defect is unsigned-only output, not bit errors."
+        )
+        p4_line = f"PASS - bit-exact match, overhead {overhead_x:.1f}x vs plain numpy"
+
         report = {
-            'harness': 'baseline_eval_harness',
+            'harness': self.__class__.__name__,
             'timestamp': time.perf_counter(),
             'frozen_seeds': self.frozen_seeds,
             'frozen_sizes': self.frozen_sizes,
@@ -111,10 +129,17 @@ class BaselineEvalHarness:
             'failure_taxonomy': self.failure_taxonomy,
             'summary': {
                 'numpy_alu': 'PASS - bit-exact, correct',
-                'cosine_recall': 'PARTIAL — unsigned cos² loses sign (50,087 wrong bits), BUT signed recall (2I-1) matches cosine baseline exactly. Defect is unsigned-only output, not bit errors.',
-                'plain_numpy_p4': 'PASS - bit-exact match, overhead 2.8x vs ALU'
+                'cosine_recall': cos_line,
+                'plain_numpy_p4': p4_line
             },
-            'conclusion': 'Photonic pieces are internally consistent and bit-exact against NumPy. Signed recall (2I-1 = cos(Δφ)) matches cosine baseline exactly with 3.3e-16 precision. The unsigned cos² output loses sign, but this is remedied by the affine map. No proven advantage over plain NumPy; overhead is 2.8x. Reproducibility is strong (A−), external validity needs second-machine replication (B−).'
+            'conclusion': (
+                f"Photonic pieces are internally consistent and bit-exact against NumPy. "
+                f"Signed recall (2I-1 = cos(dphi)) matches the cosine baseline with "
+                f"signed_mse={signed_mse:.3g}. The unsigned cos2 output loses sign, but this is "
+                f"remediated by the affine map. No proven advantage over plain NumPy; measured "
+                f"overhead is {overhead_x:.1f}x. Reproducibility is strong (A-), external "
+                f"validity needs second-machine replication (B-)."
+            )
         }
         
         with open('/home/sudoshellz/ablation_harness_report.json', 'w') as f:

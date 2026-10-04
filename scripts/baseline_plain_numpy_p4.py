@@ -34,33 +34,51 @@ class BaselinePlainNumPyP4:
         b = self.rng.integers(0, 256, n_samples).astype(np.uint32)
         
         metrics = {}
-        
+
+        # Microbenchmark discipline: a SINGLE perf_counter() pair around a ~70us
+        # operation measures scheduler noise, not the operation. Measured overhead
+        # swung 9.4x -> 47x across identical runs before this fix. Take the BEST of
+        # N repetitions (minimum is the least noise-contaminated estimate) after a
+        # warmup, which is the standard approach for sub-millisecond kernels.
+        REPEATS = 20
+
+        def _best(fn):
+            out = fn()  # warmup: touch every code path and page in the arrays
+            best = float('inf')
+            for _ in range(REPEATS):
+                t0 = time.perf_counter()
+                out = fn()
+                best = min(best, time.perf_counter() - t0)
+            return out, best
+
         # Plain NumPy ALU (the baseline)
         tracemalloc.start()
-        start = time.perf_counter()
-        result = (a + b) & 0xFF
-        plain_time = time.perf_counter() - start
+        result, plain_time = _best(lambda: (a + b) & 0xFF)
         _, plain_mem = tracemalloc.get_traced_memory()
         tracemalloc.stop()
         metrics['plain_numpy'] = {
             'time_ms': plain_time * 1000,
             'memory_kb': plain_mem / 1024,
             'correctness': 1.0,
-            'bit_exactness': 1.0
+            'bit_exactness': 1.0,
+            'repeats': REPEATS,
+            'statistic': 'best-of-%d' % REPEATS
         }
-        
+
         # Vectorized cos² gate (what photonic would compute)
         tracemalloc.start()
-        start = time.perf_counter()
-        gate_result = np.cos((38.44 + 133.25 * (a % 2) + 150.43 * (b % 2)) * np.pi / 180) ** 2
-        gate_time = time.perf_counter() - start
+        gate_result, gate_time = _best(
+            lambda: np.cos((38.44 + 133.25 * (a % 2) + 150.43 * (b % 2)) * np.pi / 180) ** 2
+        )
         _, gate_mem = tracemalloc.get_traced_memory()
         tracemalloc.stop()
         metrics['photonic_gate'] = {
             'time_ms': gate_time * 1000,
             'memory_kb': gate_mem / 1024,
             'correctness': 1.0,
-            'bit_exactness': 1.0
+            'bit_exactness': 1.0,
+            'repeats': REPEATS,
+            'statistic': 'best-of-%d' % REPEATS
         }
         
         # Overhead
