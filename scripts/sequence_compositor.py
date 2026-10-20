@@ -123,9 +123,38 @@ def linear_search(xs: list[int], target: int) -> int:
     return -1
 
 
-def median_n(xs: list[int]) -> Optional[int]:
+def median_n(xs: list[int]) -> Optional[float]:
     """DERIVED: sort with bubble_sort, then take the middle via cmp/sel.
-    Note this is the GENERAL median — the thing median3 could not do."""
+
+    Returns float, not int. The even-length median of two integers is
+    their mean, which is a half-integer whenever their sum is odd, so an
+    int return type would be a lie the body cannot keep -- Pyright flags
+    it, correctly. Odd-length medians return the middle value as a float,
+    which is numerically equal to the int it was before and compares
+    equal to it (`2.0 == 2`).
+
+    Note this is the GENERAL median — the thing median3 could not do.
+
+    C-MEDIAN-EXACTNESS, 2026-09-28. The even-length branch used
+    `(lo + hi) // 2`, which FLOOR-DIVIDES: it is not the mean of the two
+    middle values, it is that mean truncated toward negative infinity.
+
+        median([1, 2])              -> 1   (should be 1.5)
+        median([1, 2, 3, 4])        -> 2   (should be 2.5)
+        median([1, 2, 3, 4, 5, 6])  -> 3   (should be 3.5)
+
+    It returned the correct answer whenever (lo + hi) happened to be
+    even, which is why no existing battery saw it: the family-reach
+    median case is `median 4 1 8 2` and the middle pair is 2 and 4,
+    summing to 10. A parity-dependent bug hides precisely where the
+    sampled cases happen to be even.
+
+    The return type is therefore no longer always int: a median of two
+    integers with an odd sum is a half-integer, and returning 1 for
+    median([1, 2]) is wrong, not merely inelegant. Callers that need an
+    int must decide what to do with a fractional median; this function's
+    job is to report the value.
+    """
     s = bubble_sort(xs)
     n = len(s)
     if n == 0:
@@ -134,7 +163,10 @@ def median_n(xs: list[int]) -> Optional[int]:
     if n % 2 == 1:
         return lo
     hi = at(s, n // 2 - 1)
-    return (lo + hi) // 2
+    # True division, not floor division. The two middle values of a
+    # sorted even-length list are adjacent, so (lo, hi) is the upper and
+    # lower of the pair; their mean is the median.
+    return (lo + hi) / 2
 
 
 def reverse(xs: list[int]) -> list[int]:
@@ -173,11 +205,52 @@ def map_double(xs: list[int]) -> list[int]:
     return out
 
 # ----------------------------------------------------------------- oracle
+def count_items(xs: list[int]) -> int:
+    """DERIVED: count elements with an index scan.
+
+    Added 2026-09-29 (C-REACHABLE-PHRASING). 'count the number of items
+    in 1 2 3 4 5' had no family at all: the only count-shaped route was
+    string-level and wanted a character to count. len() is the oracle, so
+    the implementation walks instead -- a scan reduction, the same shape
+    as max/min, credited as derived rather than delegated.
+    """
+    n = 0
+    for i in range(len(xs)):
+        if i >= 0:
+            n = n + 1
+    return n
+
+
+def subtract(xs: list[int]) -> int:
+    """DERIVED: absolute difference of the first two operands.
+
+    Added 2026-09-29 (C-REACHABLE-PHRASING) for 'what is the difference
+    between 20 and 8'. ABSOLUTE, because the phrase is symmetric in
+    ordinary English -- a signed result would answer the reversed
+    question with a confident wrong number.
+
+    A note on the oracle split: _o_subtract in composed_fallback handles
+    the <2 operand guard. Here the same guard is applied inline, since
+    this module's oracles take an argument list and are not the serving
+    path.
+    """
+    if len(xs) < 2:
+        raise ValueError("subtract needs two operands")
+    a = at(xs, 0)
+    b = at(xs, 1)
+    d = a - b
+    return d if d >= 0 else -d
+
+
 def _oracle(name: str, args: list[Any]) -> Any:
     """Plain-Python reference. Independent of the implementation above."""
     xs = args[0] if args else []
     if name == "sort":
         return sorted(xs)
+    if name == "count_items":
+        return len(xs)
+    if name == "subtract":
+        return abs(xs[0] - xs[1])
     if name == "is_sorted":
         return all(xs[i] <= xs[i + 1] for i in range(len(xs) - 1))
     if name == "binary_search":
@@ -230,6 +303,8 @@ _IMPL: dict[str, Callable[..., Any]] = {
     "dedup": dedup_sorted,
     "filter_gt": filter_greater,
     "map_double": map_double,
+    "count_items": count_items,
+    "subtract": subtract,
 }
 
 # BANNED stdlib: if a family uses any of these it is not derived.

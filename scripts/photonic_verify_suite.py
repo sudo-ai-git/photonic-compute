@@ -146,9 +146,27 @@ class VerifySuite:
             self.results['p1_benchmark'] = {'pass': False, 'err': str(e)}
             return False
     
+    def run_all(self):
+        """Run every gate, in order. One definition of the gate set —
+        __main__ and PhotonicPipeline.verify_suite() both call this so the
+        sequence cannot drift between the CLI and the plugin tool."""
+        self.run_pcomp_gates()
+        self.verify_gate_configurations()
+        self.benchmark_classical()
+        self.verify_8bit_adder()
+        self.verify_sorting()
+        self.verify_pcomp_benchmark()
+        return self
+
     def summary(self):
         print("\n" + "="*50)
         print("=== VERIFICATION SUITE REPORT ===")
+        # An empty results dict means summary() was called before any gate
+        # ran; all([]) is True, so this used to report ALL PASS for a suite
+        # that had verified nothing. Refuse to certify an empty run.
+        if not self.results:
+            print("  Verdict: NOT RUN (no gates executed) — not a pass")
+            return False
         # Each result dict uses a different success key; normalize honestly.
         def passed(r):
             if 'pass' in r:
@@ -174,11 +192,4 @@ class VerifySuite:
         return all_pass
 
 if __name__ == "__main__":
-    s = VerifySuite()
-    s.run_pcomp_gates()
-    s.verify_gate_configurations()
-    s.benchmark_classical()
-    s.verify_8bit_adder()
-    s.verify_sorting()
-    s.verify_pcomp_benchmark()
-    s.summary()
+    VerifySuite().run_all().summary()

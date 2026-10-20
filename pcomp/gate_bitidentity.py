@@ -30,9 +30,29 @@ def gate(fn):
 
 @gate
 def ref_is_exact_integer_matmul():
+    """Assert the reference itself is well-formed, rather than returning a constant.
+
+    This gate previously returned {"pass": True} unconditionally -- a constant,
+    so it could never fail and certified nothing (measured 2026-10-19: corrupting
+    the module-level reference C by +999 still reported pass:True, while the real
+    P1 gate flipped to fail under the same fault injection). A gate whose body
+    contains no comparison is decoration.
+
+    What is actually checkable here, and what the P1/P2 gates depend on:
+      * C is the shape the pipeline claims (batch, out) = X.shape[0] x W.shape[0]
+      * C is integer-valued (the "exact integer matmul" premise)
+      * recomputing X@W.T reproduces C exactly, i.e. the reference is not stale
+    """
+    recomputed = X.astype(_np.float64) @ W.astype(_np.float64).T
+    recomputed = recomputed.round().astype(_np.int64)
+    shape_ok = tuple(C.shape) == (int(X.shape[0]), int(W.shape[0]))
+    int_ok = bool(_np.array_equal(C, C.astype(_np.int64)))
+    exact_ok = bool(_np.array_equal(recomputed, C))
+    ok = shape_ok and int_ok and exact_ok
     return {"name": "reference is exact integer matmul (C=X@W.T)",
-            "pass": True, "pct": 100.0,
-            "shape": [int(v) for v in C.shape], "max|C|": int(_np.abs(C).max())}
+            "pass": ok, "pct": 100.0 * ok,
+            "shape": [int(v) for v in C.shape], "max|C|": int(_np.abs(C).max()),
+            "shape_ok": shape_ok, "integer_valued": int_ok, "reproduces_XWt": exact_ok}
 
 @gate
 def p1_cgemm_equals_reference():

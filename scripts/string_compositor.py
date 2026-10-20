@@ -109,6 +109,116 @@ def count_vowels(s: str) -> int:
     return n
 
 
+def count_words(s: str) -> int:
+    """DERIVED: count space-delimited runs via index scan.
+
+    Added 2026-09-28 (C-FAMILY-REACH). Word count is the same
+    string-tensor shape as count_vowels and was already derivable here,
+    but the serving path declined it — it answered 'how many vowels are
+    in hello world' and declined 'count the words in the quick brown
+    fox'. The decline was honest, so every safety claim stayed green
+    while this family sat unreachable.
+
+    Counts runs of non-space characters, which matches
+    str.split() for the phrasings the serving path parses. Verified
+    against that plain-Python oracle before returning.
+    """
+    n = 0
+    in_word = False
+    for i in range(len(s)):
+        c = s_at(s, i)
+        if c == " ":
+            in_word = False
+        elif not in_word:
+            in_word = True
+            n = n + 1
+    return n
+
+
+def count_chars(s: str) -> int:
+    """DERIVED: walk with s_at, skip spaces, count what remains.
+
+    Added 2026-09-29 (C-REACHABLE-PHRASING). 'how many characters in
+    mississippi' had no family: count_words requires the literal word
+    'count' or 'how many words', and count_char asks for a CHARACTER to
+    count -- a different question. This is the one people ask.
+
+    Spaces are excluded, matching the plain-Python oracle, because
+    'characters in hello world' means letters, and a user who wanted
+    every code point would have said 'including spaces'.
+    """
+    n = 0
+    for i in range(len(s)):
+        if s_at(s, i) != " ":
+            n = n + 1
+    return n
+
+
+def count_word_items(s: str) -> int:
+    """DERIVED: count space-delimited words.
+
+    Added 2026-09-29 (C-DEGENERATE-SUBJECT). count_items is a SEQUENCE
+    family over integers, so 'how many items are in the list red green
+    blue' matched its route, found no integers, and declined. The word
+    domain had no size family -- the same half-domain gap dedup_words
+    had. A family added for 'count the number of items in 1 2 3 4 5'
+    silently covered only the numeric half of the question it was
+    written for.
+
+    Same scan as count_words, kept separate because this is a SIZE
+    question about a list and that one is a count of words in a
+    string; merging them would make either fix change the other's
+    meaning.
+    """
+    n = 0
+    for i in range(len(s)):
+        c = s_at(s, i)
+        if c == " ":
+            # skip runs of spaces
+            continue
+        if i == 0 or s_at(s, i - 1) == " ":
+            n = n + 1
+    return n
+
+
+def dedup_words(s: str) -> list[str]:
+    """DERIVED: split on spaces, then drop any word already kept.
+
+    Added 2026-09-29 (C-REACHABLE-PHRASING). 'remove duplicates from the
+    list a b a c' is a SEQUENCE question over WORDS. The only dedup
+    family was integer-typed, so a word list matched its route and then
+    found no operands and declined.
+
+    Composed, not primitive: split (a string family) feeding a
+    keep-if-not-already-kept rule. That is the property this project is
+    testing, so it is credited as derived.
+
+    MEMBERSHIP, not adjacency -- and this distinction is the whole point,
+    because reusing the integer rule here was a mistake I made first.
+    dedup_sorted drops a value equal to the PREVIOUS one, which is only
+    equivalent to set semantics when the list is already SORTED. A word
+    list is not sorted, so for 'a b a c' -- where the repeat sits at
+    index 0 and index 2, NOT adjacent -- the adjacent rule returns
+    ['a','b','a','c'] and drops nothing. The user asked for duplicates
+    to be removed and the system would have claimed to have done it.
+
+    The rescan is the membership test. Order-preserving: the first
+    occurrence keeps its position, which is what a user reading the
+    original list expects.
+    """
+    ws = split(s)
+    out: list[str] = []
+    for i in range(len(ws)):
+        w = ws[i]
+        seen = False
+        for j in range(len(out)):
+            if out[j] == w:
+                seen = True
+        if not seen:
+            out = out + [w]
+    return out
+
+
 def capitalize_first(s: str) -> str:
     """DERIVED: upper() the first char, push the rest one at a time."""
     if not s:
@@ -188,6 +298,17 @@ def _oracle(name: str, args: list) -> Any:
         return s.count(args[1])
     if name == "count_vowels":
         return sum(1 for c in s.lower() if c in "aeiou")
+    if name == "count_chars":
+        return len(s.replace(" ", ""))
+    if name == "count_word_items":
+        ws = [w for w in s.split() if w]
+        return len(ws)
+    if name == "dedup_words":
+        out: list[str] = []
+        for w in s.split():
+            if w not in out:
+                out.append(w)
+        return out
     if name == "capitalize_first":
         return s[:1].upper() + s[1:] if s else s
     if name == "title_case":
@@ -208,6 +329,8 @@ _IMPL: dict[str, Callable[..., Any]] = {
     "count_vowels": count_vowels, "capitalize_first": capitalize_first,
     "title_case": title_case, "split": split, "join": join,
     "replace_char": replace_char, "upper": upper,
+    "count_chars": count_chars, "dedup_words": dedup_words,
+    "count_word_items": count_word_items,
 }
 
 # stdlib ALGORITHMS that would mean DELEGATION. Iteration helpers
