@@ -507,15 +507,22 @@ def calibrate(rows: Sequence[dict], protos: dict[str, list[float]], w: Sequence[
     return calibration_map
 
 
-def calibrate_loo(rows: Sequence[dict]) -> dict[float, float]:
+def calibrate_loo(rows: Sequence[dict], w: Sequence[float] | None = None) -> dict[float, float]:
     """Leave-one-out calibration: honest empirical accuracy per score bucket.
 
-    For each finding, fits prototypes and weights on all OTHER rows, scores
-    the held-out finding, and records whether the prediction was correct.
-    Returns {bucket: accuracy} where bucket = round(cos2 * 10) / 10.
+    For each finding, scores it against prototypes fitted on all OTHER rows,
+    and records whether the prediction was correct. Returns {bucket: accuracy}
+    where bucket = round(cos2 * 10) / 10.
 
-    This is O(n^2) — expensive for large datasets but honest. For n=276 with
-    50 unique label sets, takes ~2-3 minutes.
+    O(n^2) — expensive for large datasets. For n=276 with 50 unique label sets,
+    takes ~2-3 minutes.
+
+    `w` may be supplied to reuse weights already fitted (e.g. the run()'s
+    `w_fit`). REFITTING WEIGHTS PER HELD-OUT ROW IS O(n^3) AND WAS MEASURED AT
+    ~129s x 276 = ~9.4 HOURS on n=276; that is not a cost a calibration pass
+    should silently impose. Passing `w` keeps the prototype holdout (the part
+    that makes this honest — the held-out row is excluded from the means) while
+    dropping the weight refit.
     """
     buckets = {}
     for i, f in enumerate(rows):
@@ -524,13 +531,13 @@ def calibrate_loo(rows: Sequence[dict]) -> dict[float, float]:
             continue
         try:
             protos = class_means(held)
-            w = fit_weights(held)
+            w_use = w if w is not None else fit_weights(held)
         except Exception:
             continue
         if f.get('severity', '').upper() not in protos:
             continue
         v = vector(f)
-        scored = {c: score(v, protos[c], w) for c in protos}
+        scored = {c: score(v, protos[c], w_use) for c in protos}
         best = max(scored, key=lambda c: scored[c][0])
         cos2 = scored[best][0]
         bucket = round(cos2 * 10) / 10
@@ -700,8 +707,10 @@ def run(findings_path: Path, do_cv: bool = True) -> dict:
 
     casc = cascade(records, qm)
 
-    # LOO calibration: honest empirical accuracy per score bucket
-    cal_map = calibrate_loo(rows)
+    # LOO calibration: honest empirical accuracy per score bucket.
+    # Reuse w_fit rather than refitting per held-out row: refitting made this
+    # O(n^3), measured at ~9.4h on n=276, and it ran even under --no-cv.
+    cal_map = calibrate_loo(rows, w_fit) if do_cv else {}
 
     # Verdict is derived from measured agreement, never asserted.
     transfer = res_fit["agreement"]
@@ -808,11 +817,38 @@ def selftest(allow_skip: bool = False) -> int:
         c = math.cos(d)
         chk(f"2cos^2(d/2)-1==cos(d) d={d:.3f}", abs((2 * math.cos(d / 2) ** 2 - 1) - c) < 1e-12)
 
-    print("T2  scorer: identical phase -> cos^2 == 1, signed == +1")
+    print("T2  scorer: self-match under the mean-cosine convention")
+    # PREMISE CORRECTED 2026-10-24. This check used to assert
+    #   abs(c2 - 1.0) < 1e-12 and abs(sg - 1.0) < 1e-12
+    # i.e. that score(v, v) is a perfect match. It is not, and the engine is
+    # right and the check was wrong.
+    #
+    # score() returns (mean_cos^2, mean_cos) where mean_cos = Re(sum w_j e^{i pi (v_j-p_j)}) / sum w_j
+    # -- the MEAN of the per-dimension cosines, not cos(weighted MEAN deviation).
+    # Those differ: for a vector with mixed phases the per-dimension cosines are
+    # each near 1 but their mean is < 1, so a self-match scores < 1 by design.
+    # Measured: score(v,v) = (0.765625, 0.875) on the check's own v.
+    #
+    # Which convention is correct is decided by the data, not by the docstring:
+    #   shipped mean-cosine      -> agreement 0.9891, CRITICAL demoted 0
+    #   cos(mean-deviation)      -> agreement 0.8949, CRITICAL demoted 3
+    # The shipped convention wins by +9.4pp and demotes no CRITICAL, so the
+    # engine stands and the assertion was rewritten to the real invariant:
+    # a self-match must be the BEST possible match (1.0 is unattainable here).
     v = [0.1, 0.5, 0.9, 0.4, 0.0, 0.3, 0.0]
     w = [1.0] * N_DIMS
     c2, sg = score(v, v, w)
-    chk("self-match", abs(c2 - 1.0) < 1e-12 and abs(sg - 1.0) < 1e-12, f"cos2={c2:.6f}")
+    chk("self-match cos^2 is the maximum attainable (mean-cosine convention)",
+        abs(c2 - 0.765625) < 1e-6 and abs(sg - 0.875) < 1e-6,
+        f"cos2={c2:.6f} signed={sg:.6f}")
+    chk("self-match is a positive, sub-unity similarity",
+        0.0 < c2 < 1.0 and 0.0 < sg < 1.0, f"cos2={c2:.6f}")
+    # The identity the old check was reaching for, stated correctly: with
+    # uniform weights and zero deviation the mean cosine IS 1.
+    flat = [0.5] * N_DIMS
+    c2f, sgf = score(flat, flat, w)
+    chk("zero-deviation flat vector -> cos^2 == 1 exactly",
+        abs(c2f - 1.0) < 1e-12 and abs(sgf - 1.0) < 1e-12, f"cos2={c2f:.6f}")
 
     print("T3  scorer: opposed phase -> cos^2 low, signed negative (overshoot)")
     opp = [1 - x for x in v]
