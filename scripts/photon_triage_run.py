@@ -152,13 +152,15 @@ def main():
     probe = report["alu_probe"]
     loo = report["leave_one_out_accuracy"]
     loo_s = f"{loo:.1%}" if isinstance(loo, float) else "n/a"
+    seed = report["eval_seed_weights"]["agreement"]
     print(f"loaded {report['n_findings']} findings from {path}")
     print(f"photonic ALU: {'bit-exact' if probe.get('bit_exact') else 'UNVERIFIED'}"
           f"  wide={probe.get('wide_backend')} wrap={probe.get('wrap_verified')}")
-    print(f"engine agreement: fitted={e['agreement']:.1%}"
+    print(f"fitted agreement:       {e['agreement']:.1%}"
           f"  LOO={loo_s}"
           f"  CRITICAL demoted={e['critical_demoted']}"
           f"  residuals={e['residual_count']}")
+    print(f"seed-weights agreement: {seed:.1%}")
     print(f"skill templates:  agreement={baseline['agreement']:.1%}"
           f"  zero_vectors={baseline['zero_vectors']}/{baseline['n']}"
           f"  CRITICAL kept={baseline['critical_kept']}/{baseline['critical_total']}"
