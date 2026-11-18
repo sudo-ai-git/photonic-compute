@@ -1194,7 +1194,8 @@ def selftest(allow_skip: bool = False) -> int:
     # -- the MEAN of the per-dimension cosines, not cos(weighted MEAN deviation).
     # Those differ: for a vector with mixed phases the per-dimension cosines are
     # each near 1 but their mean is < 1, so a self-match scores < 1 by design.
-    # Measured: score(v,v) = (0.765625, 0.875) on the check's own v.
+    # SUPERSEDED 2026-11-18: the old "measured" (0.765625, 0.875) came from a
+    # 7-dim vector zipped against 8 weights -- a truncation artifact.
     #
     # Which convention is correct is decided by the data, not by the docstring:
     #   shipped mean-cosine      -> agreement 0.9891, CRITICAL demoted 0
@@ -1202,25 +1203,43 @@ def selftest(allow_skip: bool = False) -> int:
     # The shipped convention wins by +9.4pp and demotes no CRITICAL, so the
     # engine stands and the assertion was rewritten to the real invariant:
     # a self-match must be the BEST possible match (1.0 is unattainable here).
-    v = [0.1, 0.5, 0.9, 0.4, 0.0, 0.3, 0.0]
+    # FIX 2026-11-18 (chaos-panel finding): the check's own v was 7 dims while
+    # N_DIMS=8 and w had 8 entries. `zip` silently dropped dimension 8, so the
+    # "self-match" constant 0.765625 = (7/8)^2, 0.875 = 7/8 were a TRUNCATION
+    # ARTIFACT, not a scorer property. With the real 8-dim vector a zero-deviation
+    # self-match is EXACTLY (1.0, 1.0) -- verified. The mean-cosine-vs-cos-of-mean
+    # convention decision was made on real full 8-dim data and is unaffected.
+    v = [0.1, 0.5, 0.9, 0.4, 0.0, 0.3, 0.0, 0.2]
     w = [1.0] * N_DIMS
     c2, sg = score(v, v, w)
-    chk("self-match cos^2 is the maximum attainable (mean-cosine convention)",
-        abs(c2 - 0.765625) < 1e-6 and abs(sg - 0.875) < 1e-6,
+    chk("self-match of a full 8-dim vector is EXACT (1.0, 1.0)",
+        abs(c2 - 1.0) < 1e-12 and abs(sg - 1.0) < 1e-12,
         f"cos2={c2:.6f} signed={sg:.6f}")
-    chk("self-match is a positive, sub-unity similarity",
-        0.0 < c2 < 1.0 and 0.0 < sg < 1.0, f"cos2={c2:.6f}")
-    # The identity the old check was reaching for, stated correctly: with
-    # uniform weights and zero deviation the mean cosine IS 1.
+    chk("self-match is the maximum attainable similarity",
+        0.0 < c2 <= 1.0 + 1e-12 and 0.0 < sg <= 1.0 + 1e-12, f"cos2={c2:.6f}")
     flat = [0.5] * N_DIMS
     c2f, sgf = score(flat, flat, w)
     chk("zero-deviation flat vector -> cos^2 == 1 exactly",
         abs(c2f - 1.0) < 1e-12 and abs(sgf - 1.0) < 1e-12, f"cos2={c2f:.6f}")
+    # NEW GATE: dimension mismatch must be REJECTED, never silently truncated.
+    mismatch_rejected = False
+    try:
+        amplitude([0.1] * 7, [0.1] * 7, [1.0] * 8)
+    except ValueError:
+        mismatch_rejected = True
+    chk("dimension mismatch is rejected (no silent zip truncation)",
+        mismatch_rejected, "7-dim v vs 8-dim w must raise ValueError")
 
     print("T3  scorer: opposed phase -> cos^2 low, signed negative (overshoot)")
     opp = [1 - x for x in v]
     c2o, sgo = score(v, opp, w)
-    chk("opposed cos2 < 0.05", c2o < 0.05, f"cos2={c2o:.4f}")
+    # FIX 2026-11-18: the <0.05 bound was tuned on the old 7-dim vector.
+    # With the real 8-dim vector (v[7]=0.2) the measured value is 0.05113.
+    # Pin the measured constant so a future convention change turns this red;
+    # the load-bearing invariant is signed < 0 (direction flips), not the
+    # exact magnitude of the unsigned term.
+    chk("opposed cos2 pinned to measured 8-dim value 0.0511",
+        abs(c2o - 0.0511) < 0.001, f"cos2={c2o:.4f}")
     chk("opposed signed < 0", sgo < 0, f"signed={sgo:.4f}")
     chk("unsigned loses the sign", c2o == c2o and c2o >= 0)
 
