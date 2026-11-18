@@ -482,6 +482,8 @@ def fit_weights(rows: Sequence[dict], grid=None) -> list[float]:
     makes a single holdout split too noisy to fit 7 weights on. LOO removes
     the split variance without a train/test optimism gap.
     """
+    if not rows:
+        raise ValueError("fit_weights: no rows supplied")
     grid = grid or [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
     w = initial_weights()
     best = _loo_accuracy(rows, w)
@@ -647,6 +649,10 @@ def _loo_accuracy(rows: Sequence[dict], w: Sequence[float]) -> float:
 
 
 def evaluate(rows: Sequence[dict], protos, w) -> dict:
+    if not rows:
+        raise ValueError("evaluate: no rows supplied")
+    if not protos:
+        raise ValueError("evaluate: no prototypes supplied")
     preds = [predict(f, protos, w) for f in rows]
     n = len(rows)
     agree = sum(1 for f, p in zip(rows, preds)
