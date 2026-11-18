@@ -281,6 +281,10 @@ def _num(v):
     claiming "measured" for garbage. NaN/Inf now return None so the uncertainty
     flag fires. `None` stays distinct from a measured zero.
     """
+    # bool is an int subclass: float(True) == 1.0, so a boolean in a numeric
+    # field was laundered into a measured score (D1/D2, measured 2026-11-18).
+    if isinstance(v, bool):
+        return None
     try:
         f = float(v)
     except (TypeError, ValueError, OverflowError):
