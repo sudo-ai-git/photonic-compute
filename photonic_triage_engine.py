@@ -275,10 +275,17 @@ EXPLOIT_FAMILY = (
 
 
 def _num(v):
+    """Coerce to float, but NEVER launder non-finite garbage into a measured value.
+
+    Verified 2026-11-18: cvss=NaN returned [0.0,...,0,0] i.e. cvss_uncertain=0,
+    claiming "measured" for garbage. NaN/Inf now return None so the uncertainty
+    flag fires. `None` stays distinct from a measured zero.
+    """
     try:
-        return float(v)
-    except (TypeError, ValueError):
+        f = float(v)
+    except (TypeError, ValueError, OverflowError):
         return None
+    return f if math.isfinite(f) else None
 
 
 def _phrase_mass(text: str, phrases: Sequence[str]) -> float:
@@ -325,6 +332,13 @@ def _exposure_breadth(text: str) -> float:
     return min(1.0, math.log10(max_count + 1) / 2.0)
 
 
+def _clamp01(v):
+    """Clamp a finite float to [0,1]; None -> 0.0 (neutral, not measured)."""
+    if v is None:
+        return 0.0
+    return min(1.0, max(0.0, v))
+
+
 def vector(f: dict) -> list[float]:
     """Map a finding to a [0,1]^7 phase vector. Never all-zero: `cvss_uncertain`
     and `neg_evidence` fire on rows where the numeric columns are null."""
@@ -332,9 +346,12 @@ def vector(f: dict) -> list[float]:
     text = str(f.get("finding", "")).lower()
     return [
         0.0 if cvss is None else min(1.0, max(0.0, cvss / 10.0)),
-        _num(f.get("impact")) or 0.0,
-        _num(f.get("network_accessible")) or 0.0,
-        1.0 - (a if (a := _num(f.get("auth_required"))) is not None else 0.5),
+        # FIX B 2026-11-18: these three were raw, unclamped. auth_required=3
+        # produced no_auth=-2.0 (negative phase dim, semantic inversion), and
+        # impact=proto+2k aliased to a perfect match. Clamp to [0,1] like cvss.
+        _clamp01(_num(f.get("impact"))),
+        _clamp01(_num(f.get("network_accessible"))),
+        1.0 - _clamp01(a if (a := _num(f.get("auth_required"))) is not None else 0.5),
         _phrase_mass(text, NEGATIVE_EVIDENCE),
         _phrase_mass(text, EXPLOIT_FAMILY),
         0.0 if cvss is not None else 1.0,
@@ -381,6 +398,14 @@ def amplitude(v: Sequence[float], psi: Sequence[float],
     nothing here and a gate guarding it could not catch a regression (dead code).
     The only platform-dependent step is cos/sin; see the module note.
     """
+    # FIX C 2026-11-18: `zip` silently truncated a 7-dim vector against 8
+    # weights. Selftest T2's "self-match = 0.765625 = (7/8)^2" was a truncation
+    # artifact, not a scorer property -- the true 8-dim self-match is (1,1).
+    # Reject mismatch instead of certifying a 7/8 slice.
+    if not (len(v) == len(psi) == len(w) == N_DIMS):
+        raise ValueError(
+            f"amplitude: dimension mismatch v={len(v)} psi={len(psi)} "
+            f"w={len(w)} expected {N_DIMS}")
     re = im = 0.0
     for vj, pj, wj in zip(v, psi, w):
         d = math.pi * (vj - pj)          # phase deviation, in [-pi, pi]
