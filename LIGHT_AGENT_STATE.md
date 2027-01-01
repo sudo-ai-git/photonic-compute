@@ -83,3 +83,18 @@
   weights-actually-change check on the real fixture (capped to 15 folds), so a reverted fit
   or a fold-cap removal that re-hangs would be caught. Full-suite (incl slow) passes.
 - Durable: LIGHT_AGENT_STATE.md.
+
+## 2026-12-29 — photon·triage: code (capped honest/leaky LOO pair measured on full n=276; closes open item)
+- The 40-fold capped honest/leaky LOO pair from 2026-12-28 was never wired as a runner flag;
+  the default run() already computes honest+leaky on the SAME capped folds via _loo_pair
+  (LOO_MAX_FOLDS=15). Measured it directly on the full engagement (n=276):
+    honest LOO (refit/fold, capped 15): 1.0000   (n_evaluated=15, capped=True, 0 skipped)
+    leaky LOO (prototype, w in-sample): 1.0000
+    leak: +0.0000 on the seeded 15-fold subsample.
+- Consistent with the variance note: the leak is fold/data-dependent (0 to +7.8pp); on the full
+  engagement's seeded 15-fold subsample the weight sets agree on those folds (+0.0000). The
+  +7.8pp remains specific to the n=40 contiguous-prefix subset.
+- The T12 uncapped-LOO hang (2026-12-29 fix) is what let the selftest terminate; the run() capped
+  pair was already correct, just not surfaced by the CLI. report JSON now carries honest_leave_one_out_accuracy
+  + honest_leave_one_out_meta (capped=True, folds list) as the defensible headline.
+- Durable: LIGHT_AGENT_STATE.md.
